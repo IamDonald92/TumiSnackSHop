@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1d5c4d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Snack Tracker</title>
+<title>Snack Shop</title>
 <style>
   :root{
     --bg:#f6f4ef; --card:#fff; --ink:#1d2421; --muted:#6b736f; --line:#e4e0d6;
@@ -87,7 +87,7 @@
 </head>
 <body>
 <header>
-  <h1 id="title">Snack Tracker</h1>
+  <h1 id="title">Snack Shop</h1>
   <button id="status" onclick="syncNow()">...</button>
 </header>
 <main id="view"></main>
@@ -118,7 +118,8 @@ const EXP_CATS = ['Fuel / trip', 'Packaging / bags', 'Cooler / ice', 'Other'];
 function load(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
 function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast('Phone storage is full'); } }
 
-let cfg = load(LS.cfg, { url: '', key: '', name: 'Snack Tracker' });
+let cfg = load(LS.cfg, { url: '', key: '', name: 'Snack Shop' });
+if (!cfg.name || cfg.name === 'Snack Tracker') cfg.name = 'Snack Shop';
 let data = load(LS.data, null);
 let queue = load(LS.queue, []);
 if (!data) data = { Products: SEED.map(p => ({ ...p, createdAt: '2026-11-14T00:00:00.000Z' })), Restocks: [], Sales: [], Payments: [], Expenses: [] };
@@ -289,7 +290,7 @@ const TABS = [['sell', 'Sell'], ['stock', 'Stock'], ['owed', 'Owed'], ['money', 
 function go(t) { tab = t; window.scrollTo(0, 0); render(); }
 
 function render() {
-  document.getElementById('title').textContent = cfg.name || 'Snack Tracker';
+  document.getElementById('title').textContent = cfg.name || 'Snack Shop';
   document.getElementById('nav').innerHTML = TABS.map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" onclick="go('${k}')">${ICONS[k]}${l}</button>`).join('');
   const v = document.getElementById('view');
   v.innerHTML = ({ sell: viewSell, stock: viewStock, owed: viewOwed, money: viewMoney, more: viewMore })[tab]();
@@ -542,7 +543,7 @@ function saveProd(id) {
   closeModal(); commit([{ op: id ? 'update' : 'add', sheet: 'Products', row }]); toast('Saved');
 }
 async function saveSettings() {
-  cfg.name = val('sname').trim() || 'Snack Tracker'; cfg.url = val('surl').trim(); cfg.key = val('skey').trim(); save(LS.cfg, cfg);
+  cfg.name = val('sname').trim() || 'Snack Shop'; cfg.url = val('surl').trim(); cfg.key = val('skey').trim(); save(LS.cfg, cfg);
   if (!cfg.url) { render(); toast('Saved (phone only)'); return; }
   if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(cfg.url)) { toast('That does not look like a Google Script link'); }
   lastError = ''; await sync();
