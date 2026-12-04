@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d5c4d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Snack Tracker</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --card:#fff; --ink:#1d2421; --muted:#6b736f; --line:#e4e0d6;
+    --brand:#1d5c4d; --brand2:#2f7d69; --good:#1f7a3f; --bad:#b3261e; --warn:#b26a00; --soft:#eef5f2;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+  header{position:sticky;top:0;z-index:5;background:var(--brand);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  header h1{font-size:18px;margin:0;font-weight:700}
+  #status{font-size:12px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.18);white-space:nowrap;cursor:pointer;border:0;color:#fff}
+  #status.ok{background:#2f9e5b}#status.warn{background:#c98a1b}#status.err{background:#c0392b}
+  main{padding:14px 14px 170px;max-width:720px;margin:0 auto}
+  nav{position:fixed;bottom:0;left:0;right:0;z-index:6;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+  nav button{flex:1;border:0;background:none;padding:10px 0 9px;font-size:12px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px}
+  nav button svg{width:22px;height:22px}
+  nav button.on{color:var(--brand);font-weight:700}
+  h2{font-size:15px;margin:22px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  h2:first-child{margin-top:4px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  @media(min-width:520px){.grid{grid-template-columns:repeat(3,1fr)}}
+  .prod{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 12px;text-align:left;font:inherit;color:inherit;min-height:96px;display:flex;flex-direction:column;justify-content:space-between;position:relative}
+  .prod:active{transform:scale(.97);background:var(--soft)}
+  .prod .n{font-weight:700;font-size:15px}
+  .prod .p{font-size:20px;font-weight:800;color:var(--brand)}
+  .prod .s{font-size:12px;color:var(--muted)}
+  .prod .s.low{color:var(--warn);font-weight:700}.prod .s.out{color:var(--bad);font-weight:700}
+  .prod .badge{position:absolute;top:8px;right:8px;background:var(--brand);color:#fff;border-radius:999px;min-width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;padding:0 6px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .list .item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+  .list .item:last-child{border-bottom:0}
+  .muted{color:var(--muted);font-size:13px}
+  .tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--brand)}
+  .tag.credit{background:#fff1df;color:var(--warn)}
+  .btn{border:0;border-radius:12px;padding:13px 16px;font:inherit;font-weight:700;background:var(--brand);color:#fff;cursor:pointer}
+  .btn.alt{background:#fff;color:var(--brand);border:1.5px solid var(--brand)}
+  .btn.warn{background:var(--warn)}.btn.danger{background:#fff;color:var(--bad);border:1.5px solid var(--bad)}
+  .btn.sm{padding:7px 12px;font-size:14px;border-radius:10px}
+  .btn.block{width:100%}
+  .btns{display:flex;gap:8px;flex-wrap:wrap}.btns .btn{flex:1}
+  .x{border:0;background:none;color:var(--muted);font-size:20px;padding:4px 8px;cursor:pointer}
+  #cart{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));z-index:4;background:#fff;border-top:2px solid var(--brand);box-shadow:0 -6px 20px rgba(0,0,0,.08);padding:10px 14px;max-height:45vh;overflow:auto}
+  #cart .inner{max-width:720px;margin:0 auto}
+  .qty{display:flex;align-items:center;gap:6px}
+  .qty button{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:20px;font-weight:700;color:var(--brand)}
+  .qty span{min-width:22px;text-align:center;font-weight:700}
+  .total{font-size:22px;font-weight:800}
+  .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}
+  .kpi .l{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+  .kpi .v{font-size:22px;font-weight:800;margin-top:2px}
+  .kpi .h{font-size:12px;color:var(--muted);margin-top:2px}
+  .pos{color:var(--good)}.neg{color:var(--bad)}
+  .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font:inherit;font-size:14px;white-space:nowrap;color:var(--ink)}
+  .chip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .bar{height:12px;background:#e9e5dc;border-radius:99px;overflow:hidden;margin:8px 0 4px}
+  .bar i{display:block;height:100%;background:var(--brand2);border-radius:99px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line)}
+  th:first-child,td:first-child{text-align:left}
+  th{font-size:12px;color:var(--muted);font-weight:600}
+  .scroll{overflow-x:auto}
+  label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px;font-weight:600}
+  input,select,textarea{width:100%;font:inherit;padding:11px 12px;border:1px solid #cfcabd;border-radius:10px;background:#fff;color:var(--ink)}
+  input:focus,select:focus{outline:2px solid var(--brand2);border-color:transparent}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #modal{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.4);display:none;align-items:flex-end;justify-content:center}
+  #modal.show{display:flex}
+  #modal .sheet{background:var(--bg);width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+  #modal h3{margin:0;font-size:18px}
+  #toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+  #toast.show{opacity:.95}
+  .note{background:#fff8e8;border:1px solid #f0dfb4;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+  .empty{text-align:center;color:var(--muted);padding:20px 0}
+  .rs-row{padding:10px 0;border-bottom:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Snack Tracker</h1>
+  <button id="status" onclick="syncNow()">...</button>
+</header>
+<main id="view"></main>
+<div id="cart" hidden></div>
+<nav id="nav"></nav>
+<div id="modal" onclick="if(event.target===this)closeModal()"><div class="sheet" id="sheet"></div></div>
+<div id="toast"></div>
+
+<script>
+/* ===================== Storage and setup ===================== */
+const LS = { cfg: 'st_cfg', data: 'st_data', queue: 'st_queue' };
+const SHEETS = ['Products', 'Restocks', 'Sales', 'Payments', 'Expenses'];
+const NUM = {
+  Products: ['packSize', 'packCost', 'sellPrice', 'reorderLevel'],
+  Restocks: ['packs', 'units', 'totalCost', 'unitCost'],
+  Sales: ['qty', 'unitPrice', 'unitCost', 'total', 'profit'],
+  Payments: ['amount'], Expenses: ['amount']
+};
+// Same ids as the Sheet's starting list, so nothing duplicates when she connects.
+const SEED = [
+  { id: 'p_cooltime', name: 'Cooltime', packSize: 10, packCost: 19.99, sellPrice: 4, reorderLevel: 10, active: true },
+  { id: 'p_snow', name: 'Snow Pie Ice Cream', packSize: 30, packCost: 144.99, sellPrice: 10, reorderLevel: 5, active: true },
+  { id: 'p_goslos', name: 'Go Slos Naks Sweet Chilli', packSize: 40, packCost: 57.00, sellPrice: 2, reorderLevel: 10, active: true },
+  { id: 'p_peanuts', name: 'Peanuts & Raisins 50g', packSize: 36, packCost: 149.99, sellPrice: 6, reorderLevel: 6, active: true }
+];
+const EXP_CATS = ['Fuel / trip', 'Packaging / bags', 'Cooler / ice', 'Other'];
+
+function load(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast('Phone storage is full'); } }
+
+let cfg = load(LS.cfg, { url: '', key: '', name: 'Snack Tracker' });
+let data = load(LS.data, null);
+let queue = load(LS.queue, []);
+if (!data) data = { Products: SEED.map(p => ({ ...p, createdAt: '2026-11-14T00:00:00.000Z' })), Restocks: [], Sales: [], Payments: [], Expenses: [] };
+data = normalize(data);
+
+let tab = 'sell', period = 'month', cart = {}, syncing = false, lastError = '', lastSync = 0;
+
+/* ===================== Helpers ===================== */
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function nowISO() { return new Date().toISOString(); }
+function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function today() { return ymd(new Date()); }
+function r2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+function money(n) { n = r2(n); return (n < 0 ? '-P' : 'P') + Math.abs(n).toFixed(2); }
+function pct(n) { return (isFinite(n) ? Math.round(n * 100) : 0) + '%'; }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function prod(id) { return data.Products.find(p => p.id === id); }
+function pname(id) { const p = prod(id); return p ? p.name : '(deleted item)'; }
+function activeProducts() { return data.Products.filter(p => p.active); }
+function niceDate(s) { if (!s) return ''; const d = new Date(s + 'T00:00:00'); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); }
+function timeOf(iso) { try { return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
+function custKey(s) { return String(s || '').trim().toLowerCase(); }
+function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200); }
+function val(id) { const el = document.getElementById(id); return el ? el.value : ''; }
+function numv(id) { return Number(String(val(id)).replace(',', '.')) || 0; }
+
+function normalize(d) {
+  const out = {};
+  SHEETS.forEach(s => {
+    out[s] = (d[s] || []).map(r => {
+      const o = { ...r };
+      (NUM[s] || []).forEach(f => o[f] = Number(o[f]) || 0);
+      o.id = String(o.id);
+      if ('active' in o) o.active = !(o.active === false || o.active === 'FALSE' || o.active === 'false' || o.active === '');
+      if ('paid' in o) o.paid = (o.paid === true || o.paid === 'TRUE' || o.paid === 'true');
+      if (o.date) o.date = String(o.date).slice(0, 10);
+      if (o.productId != null) o.productId = String(o.productId);
+      return o;
+    });
+  });
+  return out;
+}
+
+/* ===================== Saving and syncing ===================== */
+function applyLocal(op) {
+  const arr = data[op.sheet];
+  const id = op.op === 'delete' ? op.id : op.row.id;
+  const i = arr.findIndex(r => r.id === id);
+  if (op.op === 'delete') { if (i > -1) arr.splice(i, 1); }
+  else if (i > -1) arr[i] = { ...op.row }; else arr.push({ ...op.row });
+}
+function commit(ops) {
+  ops.forEach(o => { o.opId = uid(); applyLocal(o); queue.push(o); });
+  save(LS.data, data); save(LS.queue, queue);
+  render(); sync();
+}
+async function api(body) {
+  const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 30000);
+  try {
+    const res = await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...body, key: cfg.key }), signal: ctrl.signal });
+    const j = await res.json();
+    if (!j.ok) throw new Error(j.error || 'Server error');
+    return j;
+  } finally { clearTimeout(t); }
+}
+async function sync() {
+  if (!cfg.url || syncing) { updateStatus(); return; }
+  if (!navigator.onLine) { lastError = 'offline'; updateStatus(); return; }
+  syncing = true; updateStatus();
+  try {
+    const sending = queue.slice();
+    const j = await api(sending.length ? { action: 'sync', ops: sending } : { action: 'load' });
+    const sent = new Set(sending.map(o => o.opId));
+    queue = queue.filter(o => !sent.has(o.opId));
+    data = normalize(j.data);
+    queue.forEach(applyLocal); // anything added while we were sending
+    if (j.sheetUrl) { cfg.sheetUrl = j.sheetUrl; save(LS.cfg, cfg); }
+    save(LS.data, data); save(LS.queue, queue);
+    lastError = ''; lastSync = Date.now();
+  } catch (e) { lastError = e.name === 'AbortError' ? 'timed out' : (e.message || 'failed'); }
+  syncing = false; updateStatus();
+  if (!document.getElementById('modal').classList.contains('show')) render();
+  if (queue.length && !lastError) setTimeout(sync, 300);
+}
+function syncNow() { if (!cfg.url) { tab = 'more'; render(); toast('Connect the Google Sheet under Connection'); return; } lastError = ''; sync(); }
+function updateStatus() {
+  const s = document.getElementById('status'); s.className = '';
+  if (!cfg.url) { s.textContent = 'Not backed up'; s.className = 'err'; return; }
+  if (syncing) { s.textContent = 'Saving...'; s.className = 'warn'; return; }
+  if (lastError === 'offline') { s.textContent = queue.length ? 'Offline, ' + queue.length + ' waiting' : 'Offline'; s.className = 'warn'; return; }
+  if (lastError) { s.textContent = 'Not saved, tap to retry'; s.className = 'err'; return; }
+  s.textContent = queue.length ? queue.length + ' waiting' : 'Backed up'; s.className = queue.length ? 'warn' : 'ok';
+}
+window.addEventListener('online', () => { lastError = ''; sync(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+setInterval(() => { if (queue.length) sync(); }, 60000);
+
+/* ===================== Calculations ===================== */
+// Stock and average cost per item, worked out in time order (weighted average cost).
+function productState(pid) {
+  const p = prod(pid);
+  let stock = 0, avg = p && p.packSize ? p.packCost / p.packSize : 0;
+  const ev = [];
+  data.Restocks.forEach(r => { if (r.productId === pid) ev.push({ t: r.createdAt || r.date, k: 'r', r }); });
+  data.Sales.forEach(s => { if (s.productId === pid) ev.push({ t: s.createdAt || s.date, k: 's', r: s }); });
+  ev.sort((a, b) => String(a.t).localeCompare(String(b.t)));
+  ev.forEach(e => {
+    if (e.k === 's') stock -= e.r.qty;
+    else if (e.r.type === 'restock' && e.r.units > 0) {
+      const base = Math.max(stock, 0);
+      avg = (base * avg + e.r.totalCost) / (base + e.r.units);
+      stock += e.r.units;
+    } else stock += e.r.units;
+  });
+  return { stock, avg };
+}
+function inRange(date, rg) { return date >= rg[0] && date <= rg[1]; }
+function periodRange(p) {
+  const d = new Date();
+  if (p === 'today') return [ymd(d), ymd(d)];
+  if (p === 'week') { const s = new Date(d); s.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return [ymd(s), ymd(d)]; }
+  if (p === 'month') return [ymd(new Date(d.getFullYear(), d.getMonth(), 1)), ymd(d)];
+  if (p === 'last') return [ymd(new Date(d.getFullYear(), d.getMonth() - 1, 1)), ymd(new Date(d.getFullYear(), d.getMonth(), 0))];
+  return ['0000-00-00', '9999-12-31'];
+}
+function summary(rg) {
+  let rev = 0, cogs = 0, units = 0, exp = 0, loss = 0, credit = 0; const byP = {};
+  data.Sales.forEach(s => {
+    if (!inRange(s.date, rg)) return;
+    const c = s.qty * s.unitCost;
+    rev += s.total; cogs += c; units += s.qty; if (!s.paid) credit += s.total;
+    const b = byP[s.productId] || (byP[s.productId] = { units: 0, rev: 0, profit: 0 });
+    b.units += s.qty; b.rev += s.total; b.profit += s.total - c;
+  });
+  data.Expenses.forEach(e => { if (inRange(e.date, rg)) exp += e.amount; });
+  data.Restocks.forEach(r => { if (r.type === 'adjust' && inRange(r.date, rg)) loss -= r.totalCost; });
+  const gross = rev - cogs;
+  return { rev, cogs, gross, units, exp, loss, credit, net: gross - exp - loss, margin: rev ? gross / rev : 0, byP };
+}
+function balances() {
+  const m = {};
+  const add = (name, amt) => { const k = custKey(name); if (!k) return; if (!m[k]) m[k] = { name: String(name).trim(), bal: 0 }; m[k].bal += amt; };
+  data.Sales.forEach(s => { if (!s.paid) add(s.customer, s.total); });
+  data.Payments.forEach(p => add(p.customer, -p.amount));
+  return m;
+}
+function customers() { const set = {}; data.Sales.forEach(s => { if (s.customer) set[custKey(s.customer)] = s.customer.trim(); }); data.Payments.forEach(p => { if (p.customer) set[custKey(p.customer)] = p.customer.trim(); }); return Object.values(set).sort(); }
+function cashPosition() {
+  let spent = 0, collected = 0, stockCost = 0, stockSell = 0;
+  data.Restocks.forEach(r => { if (r.type === 'restock') spent += r.totalCost; });
+  data.Expenses.forEach(e => spent += e.amount);
+  data.Sales.forEach(s => { if (s.paid) collected += s.total; });
+  data.Payments.forEach(p => collected += p.amount);
+  data.Products.forEach(p => { const st = productState(p.id); if (st.stock > 0) { stockCost += st.stock * st.avg; stockSell += st.stock * p.sellPrice; } });
+  const owed = Object.values(balances()).reduce((a, b) => a + Math.max(b.bal, 0), 0);
+  return { spent, collected, stockCost, stockSell, owed, position: collected - spent };
+}
+
+/* ===================== Views ===================== */
+const ICONS = {
+  sell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18l-2 12H5L3 6z"/><path d="M8 6V4h8v2"/></svg>',
+  stock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/></svg>',
+  owed: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M17 8h5M19.5 5.5v5"/></svg>',
+  money: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+  more: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>'
+};
+const TABS = [['sell', 'Sell'], ['stock', 'Stock'], ['owed', 'Owed'], ['money', 'Money'], ['more', 'More']];
+function go(t) { tab = t; window.scrollTo(0, 0); render(); }
+
+function render() {
+  document.getElementById('title').textContent = cfg.name || 'Snack Tracker';
+  document.getElementById('nav').innerHTML = TABS.map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" onclick="go('${k}')">${ICONS[k]}${l}</button>`).join('');
+  const v = document.getElementById('view');
+  v.innerHTML = ({ sell: viewSell, stock: viewStock, owed: viewOwed, money: viewMoney, more: viewMore })[tab]();
+  renderCart(); updateStatus();
+}
+
+/* ----- Sell ----- */
+function viewSell() {
+  const ps = activeProducts();
+  let h = cfg.url ? '' : `<div class="note"><b>Not backed up yet.</b> Sales are saved on this phone only. Connect the Google Sheet under <a href="#" onclick="go('more');return false">More &gt; Connection</a>.</div>`;
+  h += `<h2>Tap to sell</h2><div class="grid">`;
+  h += ps.map(p => {
+    const st = productState(p.id).stock; const c = cart[p.id] || 0;
+    const cls = st <= 0 ? 'out' : (st <= p.reorderLevel ? 'low' : '');
+    return `<button class="prod" onclick="addCart('${p.id}')">${c ? `<span class="badge">${c}</span>` : ''}
+      <span class="n">${esc(p.name)}</span><span class="p">${money(p.sellPrice)}</span>
+      <span class="s ${cls}">${st <= 0 ? 'Out of stock' : st + ' left' + (cls ? ', restock soon' : '')}</span></button>`;
+  }).join('') || '<div class="empty">No products yet. Add them under More.</div>';
+  h += `</div>`;
+  const t = today(); const sales = data.Sales.filter(s => s.date === t).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  const tot = sales.reduce((a, s) => a + s.total, 0), prof = sales.reduce((a, s) => a + s.total - s.qty * s.unitCost, 0);
+  h += `<h2>Today</h2><div class="kpis"><div class="kpi"><div class="l">Sales today</div><div class="v">${money(tot)}</div></div><div class="kpi"><div class="l">Profit today</div><div class="v pos">${money(prof)}</div></div></div>`;
+  h += `<div class="card list" style="margin-top:10px">` + (sales.map(s => `<div class="item"><div><div><b>${s.qty} x ${esc(pname(s.productId))}</b></div>
+     <div class="muted">${timeOf(s.createdAt)} ${s.paid ? '<span class="tag">Paid</span>' : `<span class="tag credit">Credit: ${esc(s.customer)}</span>`}</div></div>
+     <div class="row"><b>${money(s.total)}</b><button class="x" title="Delete" onclick="delSale('${s.id}')">&times;</button></div></div>`).join('') || '<div class="empty">No sales yet today</div>') + `</div>`;
+  return h;
+}
+function addCart(id) { cart[id] = (cart[id] || 0) + 1; render(); }
+function cartQty(id, d) { cart[id] = (cart[id] || 0) + d; if (cart[id] <= 0) delete cart[id]; render(); }
+function cartTotal() { return Object.entries(cart).reduce((a, [id, q]) => a + q * (prod(id) ? prod(id).sellPrice : 0), 0); }
+function renderCart() {
+  const el = document.getElementById('cart');
+  const ids = Object.keys(cart).filter(id => prod(id));
+  if (tab !== 'sell' || !ids.length) { el.hidden = true; return; }
+  el.hidden = false;
+  el.innerHTML = `<div class="inner">` + ids.map(id => `<div class="row" style="padding:4px 0"><span>${esc(pname(id))}</span>
+    <div class="qty"><button onclick="cartQty('${id}',-1)">&minus;</button><span>${cart[id]}</span><button onclick="cartQty('${id}',1)">+</button>
+    <b style="min-width:70px;text-align:right">${money(cart[id] * prod(id).sellPrice)}</b></div></div>`).join('') +
+    `<div class="row" style="margin:8px 0"><span class="muted">Total</span><span class="total">${money(cartTotal())}</span></div>
+    <div class="btns"><button class="btn" onclick="checkout(true)">Paid</button><button class="btn warn" onclick="creditForm()">On credit</button><button class="btn alt sm" style="flex:0 0 auto" onclick="cart={};render()">Clear</button></div></div>`;
+}
+function checkout(paid, customer) {
+  const ops = []; const t = today(); const ts = nowISO();
+  Object.entries(cart).forEach(([id, q], i) => {
+    const p = prod(id); if (!p) return;
+    const cost = r2(productState(id).avg * 10000) / 10000;
+    const total = r2(q * p.sellPrice);
+    ops.push({ op: 'add', sheet: 'Sales', row: { id: uid() + i, date: t, productId: id, qty: q, unitPrice: p.sellPrice, unitCost: cost, total, profit: r2(total - q * cost), paid, customer: customer || '', createdAt: ts } });
+  });
+  const tot = cartTotal(); cart = {}; closeModal(); commit(ops);
+  toast((paid ? 'Sold ' : 'On credit to ' + customer + ': ') + money(tot));
+}
+function creditForm() {
+  openModal(`<div class="row"><h3>Who is it for?</h3><button class="x" onclick="closeModal()">&times;</button></div>
+    <p class="muted">Total ${money(cartTotal())}. This goes on their tab until they pay.</p>
+    <label>Name</label><input id="cname" list="clist" autocomplete="off" placeholder="e.g. Kabo (Finance)">
+    <datalist id="clist">${customers().map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+    <div style="margin-top:14px"><button class="btn warn block" onclick="saveCredit()">Put on their tab</button></div>`);
+  setTimeout(() => document.getElementById('cname').focus(), 50);
+}
+function saveCredit() { const n = val('cname').trim(); if (!n) { toast('Enter a name'); return; } const ex = customers().find(c => custKey(c) === custKey(n)); checkout(false, ex || n); }
+function delSale(id) { const s = data.Sales.find(x => x.id === id); if (!s) return; if (!confirm(`Delete this sale?\n${s.qty} x ${pname(s.productId)} for ${money(s.total)}\nStock will go back up.`)) return; commit([{ op: 'delete', sheet: 'Sales', id }]); }
+
+/* ----- Stock ----- */
+function viewStock() {
+  let h = `<div class="btns" style="margin-bottom:4px"><button class="btn" onclick="restockForm()">+ Restock</button><button class="btn alt" onclick="countForm()">Count stock</button></div>`;
+  let valCost = 0, valSell = 0;
+  h += `<h2>What you have</h2>`;
+  h += activeProducts().map(p => {
+    const st = productState(p.id); const unitProfit = p.sellPrice - st.avg;
+    if (st.stock > 0) { valCost += st.stock * st.avg; valSell += st.stock * p.sellPrice; }
+    const cls = st.stock <= 0 ? 'neg' : (st.stock <= p.reorderLevel ? 'neg' : '');
+    return `<div class="card"><div class="row"><b>${esc(p.name)}</b><span class="total ${cls}" style="font-size:20px">${st.stock}</span></div>
+      <div class="muted">Cost ${money(st.avg)} each, sells ${money(p.sellPrice)}, profit ${money(unitProfit)} each (${pct(p.sellPrice ? unitProfit / p.sellPrice : 0)})</div>
+      ${st.stock <= p.reorderLevel ? `<div class="muted" style="color:var(--warn);font-weight:700">${st.stock <= 0 ? 'Out of stock' : 'Running low'}: buy more</div>` : ''}</div>`;
+  }).join('');
+  h += `<div class="card"><div class="row"><span>Stock value (what it cost)</span><b>${money(valCost)}</b></div><div class="row"><span>If all sold, brings in</span><b>${money(valSell)}</b></div><div class="row"><span>Profit waiting in stock</span><b class="pos">${money(valSell - valCost)}</b></div></div>`;
+  const rs = data.Restocks.slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 15);
+  h += `<h2>Recent restocks and counts</h2><div class="card list">` + (rs.map(r => `<div class="item"><div><b>${esc(pname(r.productId))}</b>
+    <div class="muted">${niceDate(r.date)}: ${r.type === 'restock' ? `bought ${r.units} (${r.packs} pack${r.packs == 1 ? '' : 's'})` : (r.units < 0 ? `${-r.units} missing / spoilt` : `${r.units} extra found`)}</div></div>
+    <div class="row"><b>${r.type === 'restock' ? money(r.totalCost) : ''}</b><button class="x" onclick="delRestock('${r.id}')">&times;</button></div></div>`).join('') || '<div class="empty">Nothing yet. Tap Restock when you buy stock.</div>') + `</div>`;
+  return h;
+}
+function restockForm() {
+  const ps = activeProducts();
+  openModal(`<div class="row"><h3>Restock</h3><button class="x" onclick="closeModal()">&times;</button></div>
+    <p class="muted">Fill in only what you bought. The price fills in from last time; change it if the shop price changed.</p>
+    <label>Date</label><input type="date" id="rdate" value="${today()}">
+    ${ps.map(p => `<div class="rs-row"><b>${esc(p.name)}</b> <span class="muted">(${p.packSize} per pack)</span>
+      <div class="two"><div><label>Packs bought</label><input type="number" inputmode="numeric" min="0" id="rp_${p.id}" placeholder="0" oninput="rsAuto('${p.id}')"></div>
+      <div><label>Total paid (P)</label><input type="number" inputmode="decimal" step="0.01" min="0" id="rc_${p.id}" placeholder="0.00"></div></div>
+      <div class="muted" id="ru_${p.id}"></div></div>`).join('')}
+    <label>Trip costs (fuel, bags) if any</label><input type="number" inputmode="decimal" step="0.01" min="0" id="rtrip" placeholder="0.00">
+    <div style="margin-top:14px"><button class="btn block" onclick="saveRestock()">Save restock</button></div>`);
+}
+function rsAuto(id) { const p = prod(id), n = numv('rp_' + id); document.getElementById('rc_' + id).value = n ? (n * p.packCost).toFixed(2) : ''; document.getElementById('ru_' + id).textContent = n ? `= ${n * p.packSize} items` : ''; }
+function saveRestock() {
+  const ops = []; const d = val('rdate') || today(); const ts = nowISO();
+  activeProducts().forEach((p, i) => {
+    const packs = numv('rp_' + p.id); if (packs <= 0) return;
+    const cost = r2(numv('rc_' + p.id)); const units = packs * p.packSize;
+    ops.push({ op: 'add', sheet: 'Restocks', row: { id: uid() + i, date: d, productId: p.id, type: 'restock', packs, units, totalCost: cost, unitCost: r2(cost / units * 10000) / 10000, note: '', createdAt: ts } });
+    const newPack = r2(cost / packs);
+    if (cost > 0 && Math.abs(newPack - p.packCost) > 0.004) ops.push({ op: 'update', sheet: 'Products', row: { ...p, packCost: newPack } });
+  });
+  const trip = r2(numv('rtrip'));
+  if (trip > 0) ops.push({ op: 'add', sheet: 'Expenses', row: { id: uid(), date: d, category: 'Fuel / trip', amount: trip, note: 'Restock trip', createdAt: ts } });
+  if (!ops.length) { toast('Enter at least one pack'); return; }
+  closeModal(); commit(ops); toast('Restock saved');
+}
+function countForm() {
+  openModal(`<div class="row"><h3>Count stock</h3><button class="x" onclick="closeModal()">&times;</button></div>
+    <p class="muted">Count what you physically have. Leave blank to skip an item. Any difference (eaten, melted, given away, not recorded) is saved so the numbers stay true.</p>
+    ${activeProducts().map(p => `<div class="rs-row"><div class="row"><b>${esc(p.name)}</b><span class="muted">App says ${productState(p.id).stock}</span></div>
+      <label>You counted</label><input type="number" inputmode="numeric" min="0" id="cnt_${p.id}" placeholder="${productState(p.id).stock}"></div>`).join('')}
+    <div style="margin-top:14px"><button class="btn block" onclick="saveCount()">Save count</button></div>`);
+}
+function saveCount() {
+  const ops = []; const ts = nowISO();
+  activeProducts().forEach((p, i) => {
+    const raw = val('cnt_' + p.id); if (raw === '') return;
+    const st = productState(p.id); const diff = Math.round(Number(raw)) - st.stock; if (!diff) return;
+    ops.push({ op: 'add', sheet: 'Restocks', row: { id: uid() + i, date: today(), productId: p.id, type: 'adjust', packs: 0, units: diff, totalCost: r2(diff * st.avg), unitCost: r2(st.avg * 10000) / 10000, note: 'Stock count', createdAt: ts } });
+  });
+  closeModal();
+  if (!ops.length) { toast('Count matches, nothing to change'); return; }
+  commit(ops); toast('Stock updated');
+}
+function delRestock(id) { const r = data.Restocks.find(x => x.id === id); if (!r) return; if (!confirm(`Delete this entry for ${pname(r.productId)}? Stock will change by ${-r.units}.`)) return; commit([{ op: 'delete', sheet: 'Restocks', id }]); }
+
+/* ----- Owed ----- */
+function viewOwed() {
+  const list = Object.values(balances()).filter(b => b.bal > 0.004).sort((a, b) => b.bal - a.bal);
+  const total = list.reduce((a, b) => a + b.bal, 0);
+  let h = `<div class="kpi"><div class="l">People owe you</div><div class="v ${total ? 'neg' : ''}">${money(total)}</div><div class="h">${list.length} ${list.length === 1 ? 'person' : 'people'}</div></div>`;
+  owedList = list.map(b => b.name);
+  h += `<h2>Who owes</h2><div class="card list">` + (list.map((b, i) => `<div class="item" onclick="custForm(owedList[${i}])" style="cursor:pointer">
+    <div><b>${esc(b.name)}</b><div class="muted">since ${niceDate(oldestCredit(b.name))}</div></div><div class="row"><b class="neg">${money(b.bal)}</b><span class="btn sm">Paid</span></div></div>`).join('') || '<div class="empty">Nobody owes anything</div>') + `</div>`;
+  const pays = data.Payments.slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 10);
+  if (pays.length) h += `<h2>Recent payments</h2><div class="card list">` + pays.map(p => `<div class="item"><div><b>${esc(p.customer)}</b><div class="muted">${niceDate(p.date)}</div></div><div class="row"><b class="pos">${money(p.amount)}</b><button class="x" onclick="delPay('${p.id}')">&times;</button></div></div>`).join('') + `</div>`;
+  return h;
+}
+function oldestCredit(name) { const k = custKey(name); const d = data.Sales.filter(s => !s.paid && custKey(s.customer) === k).map(s => s.date).sort(); return d[0] || ''; }
+let owedList = [], payName = '';
+function custForm(name) {
+  payName = name;
+  const k = custKey(name); const b = balances()[k] || { bal: 0 };
+  const hist = [...data.Sales.filter(s => !s.paid && custKey(s.customer) === k).map(s => ({ d: s.date, t: s.createdAt, txt: `${s.qty} x ${pname(s.productId)}`, a: s.total })),
+  ...data.Payments.filter(p => custKey(p.customer) === k).map(p => ({ d: p.date, t: p.createdAt, txt: 'Paid', a: -p.amount }))].sort((a, b) => String(b.t).localeCompare(String(a.t)));
+  openModal(`<div class="row"><h3>${esc(name)}</h3><button class="x" onclick="closeModal()">&times;</button></div>
+    <p>Owes <b class="neg">${money(b.bal)}</b></p>
+    <label>Amount paid now (P)</label><input type="number" inputmode="decimal" step="0.01" id="pamt" value="${r2(b.bal).toFixed(2)}">
+    <div style="margin-top:12px"><button class="btn block" onclick="savePay(payName)">Record payment</button></div>
+    <h2>History</h2><div class="card list">${hist.map(x => `<div class="item"><span>${niceDate(x.d)}: ${esc(x.txt)}</span><b class="${x.a < 0 ? 'pos' : ''}">${money(Math.abs(x.a))}</b></div>`).join('')}</div>`);
+}
+function savePay(name) { const a = r2(numv('pamt')); if (a <= 0) { toast('Enter an amount'); return; } closeModal(); commit([{ op: 'add', sheet: 'Payments', row: { id: uid(), date: today(), customer: name, amount: a, note: '', createdAt: nowISO() } }]); toast(name + ' paid ' + money(a)); }
+function delPay(id) { if (!confirm('Delete this payment? The amount goes back on their tab.')) return; commit([{ op: 'delete', sheet: 'Payments', id }]); }
+
+/* ----- Money ----- */
+function viewMoney() {
+  const P = [['today', 'Today'], ['week', 'This week'], ['month', 'This month'], ['last', 'Last month'], ['all', 'All time']];
+  const s = summary(periodRange(period));
+  let h = `<div class="chips">${P.map(([k, l]) => `<button class="chip ${period === k ? 'on' : ''}" onclick="period='${k}';render()">${l}</button>`).join('')}</div>`;
+  h += `<div class="kpis">
+    <div class="kpi"><div class="l">Sales</div><div class="v">${money(s.rev)}</div><div class="h">${s.units} items${s.credit ? `, ${money(s.credit)} on credit` : ''}</div></div>
+    <div class="kpi"><div class="l">Profit on snacks</div><div class="v pos">${money(s.gross)}</div><div class="h">keeps ${pct(s.margin)} of every sale</div></div>
+    <div class="kpi"><div class="l">Other costs</div><div class="v">${money(s.exp + s.loss)}</div><div class="h">fuel etc ${money(s.exp)}${s.loss ? `, losses ${money(s.loss)}` : ''}</div></div>
+    <div class="kpi"><div class="l">Real profit</div><div class="v ${s.net < 0 ? 'neg' : 'pos'}">${money(s.net)}</div><div class="h">after all costs</div></div></div>`;
+
+  // Break-even 1: has the money she put in come back yet?
+  const c = cashPosition();
+  h += `<h2>Has your money come back?</h2><div class="card">`;
+  if (c.spent <= 0) h += `<div class="muted">Record a restock to see this.</div>`;
+  else {
+    const prog = Math.min(1, c.collected / c.spent);
+    h += `<div class="row"><span>Money you put in (stock + costs)</span><b>${money(c.spent)}</b></div>
+      <div class="row"><span>Cash collected back</span><b>${money(c.collected)}</b></div>
+      <div class="bar"><i style="width:${(prog * 100).toFixed(1)}%"></i></div>`;
+    h += c.position >= 0
+      ? `<p style="margin:6px 0 0"><b class="pos">Past break-even.</b> You have all your money back plus <b>${money(c.position)}</b> in your pocket, and still have stock worth ${money(c.stockSell)} to sell.</p>`
+      : `<p style="margin:6px 0 0"><b>${money(-c.position)}</b> still to recover before you are in profit. Waiting to come in: ${money(c.owed)} owed to you and ${money(c.stockSell)} of stock on hand${c.owed + c.stockSell >= -c.position ? `, which <b>covers it</b> (about ${money(c.owed + c.stockSell + c.position)} profit if it all sells and everyone pays)` : `, which <b class="neg">does not cover it yet</b>`}.</p>`;
+  }
+  h += `</div>`;
+
+  // Break-even 2: monthly running costs
+  const m = summary(periodRange('month')); const allS = summary(periodRange('all'));
+  const margin = m.rev > 0 ? m.margin : allS.margin;
+  h += `<h2>This month's break-even</h2><div class="card">`;
+  if (m.exp + m.loss <= 0) h += `<div class="muted">No running costs recorded this month, so every snack sold is profit. If you use fuel to fetch stock, add it under Restock (trip costs) or More &gt; Expenses so this is honest.</div>`;
+  else if (margin <= 0) h += `<div class="muted">Not enough sales yet to work this out.</div>`;
+  else {
+    const need = (m.exp + m.loss) / margin; const prog = Math.min(1, m.rev / need);
+    h += `<div>Running costs this month: <b>${money(m.exp + m.loss)}</b>. You keep ${pct(margin)} of each sale, so you must sell <b>${money(need)}</b> just to cover them.</div>
+      <div class="bar"><i style="width:${(prog * 100).toFixed(1)}%"></i></div>
+      <div class="muted">${m.rev >= need ? `Covered. Every sale from here is real profit.` : `Sold ${money(m.rev)} so far: ${money(need - m.rev)} more to go.`}</div>`;
+  }
+  h += `</div>`;
+
+  // Per product
+  const rows = data.Products.map(p => ({ p, b: s.byP[p.id] || { units: 0, rev: 0, profit: 0 } })).filter(x => x.p.active || x.b.units).sort((a, b) => b.b.profit - a.b.profit);
+  const totP = rows.reduce((a, x) => a + x.b.profit, 0);
+  h += `<h2>Which snacks make the money</h2><div class="card scroll"><table><tr><th>Item</th><th>Sold</th><th>Sales</th><th>Profit</th><th>Share</th></tr>
+    ${rows.map(x => `<tr><td>${esc(x.p.name)}</td><td>${x.b.units}</td><td>${money(x.b.rev)}</td><td>${money(x.b.profit)}</td><td>${totP > 0 ? pct(x.b.profit / totP) : '-'}</td></tr>`).join('')}</table></div>`;
+  return h;
+}
+
+/* ----- More ----- */
+function viewMore() {
+  let h = `<h2>Expenses</h2><div class="card"><p class="muted" style="margin-top:0">Costs that are not snacks: fuel to the shop, bags, ice. They come out of profit.</p><button class="btn block" onclick="expForm()">+ Add expense</button></div>`;
+  const ex = data.Expenses.slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 10);
+  if (ex.length) h += `<div class="card list">` + ex.map(e => `<div class="item"><div><b>${esc(e.category)}</b><div class="muted">${niceDate(e.date)} ${esc(e.note)}</div></div><div class="row"><b>${money(e.amount)}</b><button class="x" onclick="delExp('${e.id}')">&times;</button></div></div>`).join('') + `</div>`;
+  h += `<h2>Products and prices</h2><div class="card list">` + data.Products.map(p => `<div class="item" onclick="prodForm('${p.id}')" style="cursor:pointer"><div><b>${esc(p.name)}</b>${p.active ? '' : ' <span class="tag">hidden</span>'}<div class="muted">${p.packSize} per pack at ${money(p.packCost)}, sells ${money(p.sellPrice)}</div></div><span class="muted">Edit</span></div>`).join('') + `</div><button class="btn alt block" onclick="prodForm()">+ New product</button>`;
+  h += `<h2>Connection</h2><div class="card">
+    <label>Business name</label><input id="sname" value="${esc(cfg.name)}">
+    <label>Google Sheet web app link</label><input id="surl" value="${esc(cfg.url)}" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+    <label>Passcode</label><input id="skey" type="password" value="${esc(cfg.key)}" autocomplete="off">
+    <div class="btns" style="margin-top:12px"><button class="btn" onclick="saveSettings()">Save and connect</button></div>
+    <p class="muted">${cfg.url ? (lastSync ? 'Last backed up ' + new Date(lastSync).toLocaleTimeString('en-GB') : 'Connected') + (queue.length ? `. ${queue.length} change(s) waiting to send.` : '.') : 'Not connected: data is on this phone only.'}${lastError && lastError !== 'offline' ? ` <span class="neg">Last error: ${esc(lastError)}</span>` : ''}</p>
+    ${cfg.sheetUrl ? `<a class="btn alt block" style="display:block;text-align:center;text-decoration:none" href="${esc(cfg.sheetUrl)}" target="_blank" rel="noopener">Open the Google Sheet</a>` : ''}</div>`;
+  h += `<h2>Extra backup</h2><div class="card"><p class="muted" style="margin-top:0">Downloads everything on this phone as one file.</p><button class="btn alt block" onclick="downloadBackup()">Download backup file</button></div>`;
+  return h;
+}
+function expForm() {
+  openModal(`<div class="row"><h3>Add expense</h3><button class="x" onclick="closeModal()">&times;</button></div>
+    <label>What for</label><select id="ecat">${EXP_CATS.map(c => `<option>${c}</option>`).join('')}</select>
+    <div class="two"><div><label>Amount (P)</label><input type="number" inputmode="decimal" step="0.01" id="eamt"></div><div><label>Date</label><input type="date" id="edate" value="${today()}"></div></div>
+    <label>Note (optional)</label><input id="enote">
+    <div style="margin-top:14px"><button class="btn block" onclick="saveExp()">Save</button></div>`);
+}
+function saveExp() { const a = r2(numv('eamt')); if (a <= 0) { toast('Enter an amount'); return; } closeModal(); commit([{ op: 'add', sheet: 'Expenses', row: { id: uid(), date: val('edate') || today(), category: val('ecat'), amount: a, note: val('enote').trim(), createdAt: nowISO() } }]); toast('Expense saved'); }
+function delExp(id) { if (!confirm('Delete this expense?')) return; commit([{ op: 'delete', sheet: 'Expenses', id }]); }
+function prodForm(id) {
+  const p = id ? prod(id) : { id: '', name: '', packSize: 1, packCost: 0, sellPrice: 0, reorderLevel: 5, active: true };
+  openModal(`<div class="row"><h3>${id ? 'Edit product' : 'New product'}</h3><button class="x" onclick="closeModal()">&times;</button></div>
+    <label>Name</label><input id="pn" value="${esc(p.name)}">
+    <div class="two"><div><label>Items per pack</label><input type="number" inputmode="numeric" min="1" id="pps" value="${p.packSize}" oninput="pfCalc()"></div>
+    <div><label>Pack price (P)</label><input type="number" inputmode="decimal" step="0.01" id="ppc" value="${p.packCost}" oninput="pfCalc()"></div></div>
+    <div class="two"><div><label>Sells for, each (P)</label><input type="number" inputmode="decimal" step="0.01" id="psp" value="${p.sellPrice}" oninput="pfCalc()"></div>
+    <div><label>Warn me when below</label><input type="number" inputmode="numeric" min="0" id="prl" value="${p.reorderLevel}"></div></div>
+    <div class="card" style="margin-top:12px" id="pcalc"></div>
+    <label><input type="checkbox" id="pact" style="width:auto" ${p.active ? 'checked' : ''}> Show on the Sell screen</label>
+    <div style="margin-top:14px"><button class="btn block" onclick="saveProd('${p.id}')">Save</button></div>`);
+  pfCalc();
+}
+function pfCalc() { const ps = numv('pps') || 1, pc = numv('ppc'), sp = numv('psp'); const c = pc / ps, pr = sp - c; document.getElementById('pcalc').innerHTML = `Cost each <b>${money(c)}</b> &middot; profit each <b class="${pr < 0 ? 'neg' : 'pos'}">${money(pr)}</b> &middot; keeps <b>${pct(sp ? pr / sp : 0)}</b> of the price &middot; full pack profit <b>${money(pr * ps)}</b>`; }
+function saveProd(id) {
+  const name = val('pn').trim(); if (!name) { toast('Enter a name'); return; }
+  const old = id ? prod(id) : null;
+  const row = { id: id || 'p_' + uid(), name, packSize: Math.max(1, Math.round(numv('pps'))), packCost: r2(numv('ppc')), sellPrice: r2(numv('psp')), reorderLevel: Math.round(numv('prl')), active: document.getElementById('pact').checked, createdAt: old ? old.createdAt : nowISO() };
+  closeModal(); commit([{ op: id ? 'update' : 'add', sheet: 'Products', row }]); toast('Saved');
+}
+async function saveSettings() {
+  cfg.name = val('sname').trim() || 'Snack Tracker'; cfg.url = val('surl').trim(); cfg.key = val('skey').trim(); save(LS.cfg, cfg);
+  if (!cfg.url) { render(); toast('Saved (phone only)'); return; }
+  if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(cfg.url)) { toast('That does not look like a Google Script link'); }
+  lastError = ''; await sync();
+  toast(lastError ? 'Could not connect: ' + lastError : 'Connected and backed up');
+}
+function downloadBackup() {
+  const blob = new Blob([JSON.stringify({ exported: nowISO(), data, pending: queue }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'snack-backup-' + today() + '.json'; a.click();
+}
+
+/* ===================== Modal ===================== */
+function openModal(html) { document.getElementById('sheet').innerHTML = html; document.getElementById('modal').classList.add('show'); }
+function closeModal() { document.getElementById('modal').classList.remove('show'); render(); }
+
+render(); sync();
+</script>
+</body>
+</html>
